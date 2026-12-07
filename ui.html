@@ -137,6 +137,18 @@ pre.log{white-space:pre-wrap;word-break:break-word;font:12px/1.5 Consolas,ui-mon
 @keyframes sp{to{transform:rotate(360deg)}}
 .done{background:var(--accent-soft);color:var(--accent-2);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13.5px;display:flex;gap:10px;align-items:center}
 .done b{color:var(--text)}
+#tour{position:fixed;inset:0;z-index:50;display:none}
+#tour.on{display:block}
+#tour .shade{position:fixed;inset:0;background:rgba(10,20,15,.55)}
+#tour .spot{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,20,15,.55);transition:all .2s;pointer-events:none;outline:2px solid var(--accent)}
+#tour .tip{position:fixed;width:340px;background:var(--panel);color:var(--text);border-radius:12px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.3);transition:top .2s,left .2s}
+#tour .tip h3{margin:0 0 6px;font-size:16px}
+#tour .tip p{margin:0 0 8px;font-size:13.5px;line-height:1.5}
+#tour .tip .step{font-size:12px;color:var(--muted)}
+#tour .tip .btns{display:flex;gap:8px;align-items:center;margin-top:12px}
+#tour .dots{display:flex;gap:4px;margin-top:10px}
+#tour .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+#tour .dots i.on{background:var(--accent)}
 @media (max-width:820px){nav{width:62px} nav .lbl,nav .foot,.brand span{display:none} .brand{justify-content:center}}
 </style>
 </head>
@@ -154,6 +166,7 @@ pre.log{white-space:pre-wrap;word-break:break-word;font:12px/1.5 Consolas,ui-mon
   <a class="tab" data-view="tools"><span class="ic">⚒</span><span class="lbl">Tools &amp; Stats</span></a>
   <a class="tab" data-view="settings"><span class="ic">⚙</span><span class="lbl">Settings</span></a>
   <div class="spacer"></div>
+  <a class="tab" id="nav-tour"><span class="ic">?</span><span class="lbl">Walkthrough</span></a>
   <div class="foot" id="foot"></div>
 </nav>
 <main>
@@ -176,6 +189,7 @@ pre.log{white-space:pre-wrap;word-break:break-word;font:12px/1.5 Consolas,ui-mon
 <div class="drawer" id="drawer"></div>
 <div class="modal-bg" id="modal"><div class="modal" id="modal-box"></div></div>
 <div id="toasts"></div>
+<div id="tour"><div class="shade"></div><div class="spot"></div><div class="tip"></div></div>
 
 <script>
 "use strict";
@@ -439,11 +453,11 @@ async function viewCreators(){
   updateBadge("b-creators", 0);
   v.innerHTML=`
    <div class="grid2">
-    ${r.mm_db?`<div class="card"><h2>⇪ Import from Sims 4 Mod Manager</h2>
+    ${r.mm_db?`<div class="card"><h2>Import from Sims 4 Mod Manager</h2>
       <p class="small muted">Found the old Sims 4 Mod Manager's data on this PC. It knows the CurseForge page and creator for every mod it installed. This copies those into the toolkit (it only reads it - nothing there is changed).</p>
       <div class="row"><button class="primary" id="cr-mm">Import links + creators</button>
       <label class="row small" style="gap:5px"><input type="checkbox" id="cr-mm-over"> Replace links I already set</label></div></div>`:""}
-    <div class="card"><h2>✎ Fill in creator names</h2>
+    <div class="card"><h2>Fill in creator names</h2>
       <p class="small muted">Most mods sit in a folder named after their creator, or have the creator's tag at the start of the file name (like <b>[W]</b> or <b>SurelySims_</b>). This gives every mod without a creator its group's name below. You can fix any name afterwards.</p>
       <div class="row"><button class="primary" id="cr-auto" ${totalNoCr?"":"disabled"}>${totalNoCr?`Fill ${totalNoCr} missing creator name(s)`:"✓ All creator names filled in"}</button></div></div>
    </div>
@@ -717,29 +731,29 @@ async function viewTools(){
   const bars=(rows,max)=>rows.map(r=>`<div class="statrow"><div>${esc(r[0])}<div class="b"><div style="width:${Math.max(2,100*r[1]/max)}%"></div></div></div><div class="small">${r[1]}</div><div class="small muted">${size(r[2])}</div></div>`).join("");
   const tot=Math.max(1,...stats.by_category.map(r=>r[1]));
   $("#view").innerHTML=`<div class="grid2">
-   <div class="card"><h2>🧹 Clear the game cache</h2>
+   <div class="card"><h2>Clear the game cache</h2>
      <p class="small muted">Fixes a lot of weird stuff: CC not showing, old thumbnails, lag after updating mods. Safe to do any time the game is closed - the game rebuilds it.</p>
      <div class="small">${cache.items.map(i=>`${esc(i.name)} - ${size(i.size)}`).join("<br>")||"Nothing to clear."}</div>
      <div class="row" style="margin-top:10px"><button class="primary" id="t-cache" ${cache.total?"":"disabled"}>Clear ${size(cache.total)}</button></div></div>
-   <div class="card"><h2>💾 Backups</h2>
+   <div class="card"><h2>Backups</h2>
      <p class="small muted">Makes a zip of the folders you pick. Do this before game patches!</p>
      <div class="row">${["Mods","Mods_Disabled","Saves","Tray","Screenshots"].map(p=>`<label class="row small" style="gap:4px"><input type="checkbox" class="t-part" value="${p}" ${["Mods","Saves","Tray"].includes(p)?"checked":""}> ${p}</label>`).join("")}</div>
      <div class="row" style="margin-top:10px"><button class="primary" id="t-backup">Back up now</button><button id="t-bfolder">Open backups folder</button></div>
      <div id="t-bprog" class="hide" style="margin-top:10px"><div class="bar"><div style="width:0"></div></div><div class="small muted" id="t-bmsg"></div></div>
      <div class="small muted" style="margin-top:8px">${backups.slice(0,5).map(b=>`${esc(b.name)} · ${size(b.size)}`).join("<br>")||"No backups yet."}</div></div>
-   <div class="card"><h2>📂 Quick open</h2><div class="row">
+   <div class="card"><h2>Quick open</h2><div class="row">
      <button data-open="mods">Mods folder</button><button data-open="disabled">Turned-off mods</button><button data-open="sims">Sims 4 folder</button>
      <button data-open="removed">Removed mods</button><button data-open="data">Toolkit data</button></div></div>
-   <div class="card"><h2>📋 Mod list (spreadsheet)</h2>
+   <div class="card"><h2>Mod list (spreadsheet)</h2>
      <p class="small muted">Export everything (links, creators, notes) to a CSV that opens in Excel or Google Sheets. Importing puts the details back - handy on a new PC or after a reinstall.</p>
      <div class="row"><a href="/api/export.csv?t=${TOKEN}"><button class="primary">Export CSV</button></a>
      <label><button onclick="this.nextElementSibling.click()">Import CSV…</button><input type="file" accept=".csv" id="t-import" class="hide"></label></div></div>
-   <div class="card"><h2>📊 What's in your Mods</h2>${bars(stats.by_category,tot)}
+   <div class="card"><h2>What's in your Mods</h2>${bars(stats.by_category,tot)}
      <p class="small muted" style="margin-top:8px">${stats.unsourced} file(s) don't have a source link yet.</p></div>
-   <div class="card"><h2>🌐 Where they came from</h2>${bars(stats.by_site,Math.max(1,...stats.by_site.map(r=>r[1])))}</div>
-   <div class="card"><h2>🎨 Top creators</h2>${stats.by_creator.length?bars(stats.by_creator,Math.max(1,...stats.by_creator.map(r=>r[1]))):`<p class="muted small">Add creators to your mods to see them here.</p>`}</div>
-   <div class="card"><h2>🐘 Biggest files</h2><div class="small">${stats.largest.map(r=>`<div class="bigfile"><span style="word-break:break-all">${esc(r[0])}</span><span class="muted">${size(r[1])}</span></div>`).join("")}</div></div>
-   <div class="card"><h2>🕑 Recent activity</h2><div class="small">${stats.history.map(h=>`<div><span class="muted">${esc(h.time)}</span> ${esc(h.text)}</div>`).join("")||"<span class='muted'>Nothing yet.</span>"}</div></div>
+   <div class="card"><h2>Where they came from</h2>${bars(stats.by_site,Math.max(1,...stats.by_site.map(r=>r[1])))}</div>
+   <div class="card"><h2>Top creators</h2>${stats.by_creator.length?bars(stats.by_creator,Math.max(1,...stats.by_creator.map(r=>r[1]))):`<p class="muted small">Add creators to your mods to see them here.</p>`}</div>
+   <div class="card"><h2>Biggest files</h2><div class="small">${stats.largest.map(r=>`<div class="bigfile"><span style="word-break:break-all">${esc(r[0])}</span><span class="muted">${size(r[1])}</span></div>`).join("")}</div></div>
+   <div class="card"><h2>Recent activity</h2><div class="small">${stats.history.map(h=>`<div><span class="muted">${esc(h.time)}</span> ${esc(h.text)}</div>`).join("")||"<span class='muted'>Nothing yet.</span>"}</div></div>
   </div>`;
   $("#t-cache").onclick=async()=>{ if(!confirm("Clear the cache? (Close the game first.)")) return; const r=await api("cache/clean",{}); reportErrors(r); toast(`Cleared ${size(r.freed)}`); viewTools(); };
   $$("[data-open]").forEach(b=>b.onclick=()=>api("open",{what:b.dataset.open}));
@@ -786,10 +800,63 @@ $("#btn-theme").onclick=async()=>{ const t=document.documentElement.dataset.them
 $("#btn-quit").onclick=async()=>{ if(!confirm("Stop the toolkit?")) return; await api("quit",{}); document.body.innerHTML=`<div style="margin:auto;text-align:center;padding:40px"><h2>Toolkit stopped</h2><p class="muted">You can close this tab. Double-click "Start Mod Toolkit" to open it again.</p></div>`; };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ closeDrawer(); closeModal(); } });
 
+/* ---------------- WALKTHROUGH ---------------- */
+const TOUR=[
+ {title:"Welcome to S4 Mod Toolkit",body:"This is a quick tour of what everything does. It takes about a minute.<br><br>Nothing in your game changes unless you click a button to do it, so feel free to look around."},
+ {sel:'nav a[data-view=library]',view:"library",title:"My Mods",body:"Every mod you have, in one list. Flip the switch to turn a mod on or off, click a name to add a link, creator, notes or tags, or tick a few boxes to edit them together.<br><br>The chips above the list filter by things like <b>No source</b> or <b>Check after patch</b>."},
+ {sel:'nav a[data-view=creators]',view:"creators",title:"Creators & Sources",body:"Mods grouped by creator. Paste one link for a creator and every file from them gets it. If you used the old Sims 4 Mod Manager, the import button pulls in all its CurseForge links."},
+ {sel:'nav a[data-view=inbox]',view:"inbox",title:"Downloads Inbox",body:"New mods sitting in your Downloads folder show up here. Install them in one click. Zips get unzipped, and a file with the same name as one you already have is installed as an update in the same spot."},
+ {sel:'nav a[data-view=health]',view:"health",title:"Health Check",body:"Looks for the usual problems: mods switched off in the game options, script mods buried too deep, broken files, duplicates and so on. Most can be fixed with one click.<br><br>Good first thing to run."},
+ {sel:'nav a[data-view=conflicts]',view:"conflicts",title:"Conflicts",body:"Finds mods that change the same thing, like a recolor and its mesh from different creators, or an old and new copy of a mod. Only one of them can win in the game."},
+ {sel:'nav a[data-view=profiles]',view:"profiles",title:"Profiles",body:"Save which mods are on and switch between setups, like a building-only setup or a story save with fewer mods."},
+ {sel:'nav a[data-view=bisect]',view:"bisect",title:"50/50 Finder",body:"Something broken and no idea which mod? This turns off half your mods at a time and asks you after each test. It finds the bad one in a handful of rounds and puts everything back afterwards."},
+ {sel:'nav a[data-view=errors]',view:"errors",title:"Error Logs",body:"Reads the error files the game, Better Exceptions and MCCC write, and points at the mods that are probably involved. You can delete old logs here too."},
+ {sel:'nav a[data-view=tools]',view:"tools",title:"Tools & Stats",body:"Clear the game cache, make backups of your Mods, saves and Tray, export your mod list as a spreadsheet, and see what's taking up space.<br><br>Making a backup before a game patch is a good habit."},
+ {sel:'nav a[data-view=settings]',view:"settings",title:"Settings",body:"Check that the toolkit is pointed at the right <b>The Sims 4</b> folder. If your Documents are in OneDrive, it should be the OneDrive one."},
+ {sel:'header .right',title:"Play, Theme, Quit",body:"<b>Play</b> starts the game, <b>Theme</b> switches light and dark mode, and <b>Quit</b> stops the toolkit when you're done."},
+ {sel:'#nav-tour',title:"That's it",body:"You can come back to this walkthrough any time from here.<br><br>Not sure where to start? Run the <b>Health Check</b>, then make a backup in <b>Tools & Stats</b>."},
+];
+let tourI=0;
+function startTour(){ tourI=0; $("#tour").classList.add("on"); showTour(); }
+function endTour(){ $("#tour").classList.remove("on"); api("settings",{tour_done:true},true).catch(()=>{}); }
+function showTour(){
+  const st=TOUR[tourI], spot=$("#tour .spot"), tip=$("#tour .tip");
+  if(st.view && S.view!==st.view) go(st.view);
+  tip.innerHTML=`<div class="step">${tourI+1} of ${TOUR.length}</div><h3>${st.title}</h3><p>${st.body}</p>
+    <div class="dots">${TOUR.map((_,i)=>`<i class="${i===tourI?"on":""}"></i>`).join("")}</div>
+    <div class="btns">${tourI<TOUR.length-1?`<button class="small" id="t-skip">Skip</button>`:""}<span style="flex:1"></span>
+      ${tourI?`<button class="small" id="t-back">Back</button>`:""}
+      <button class="small primary" id="t-next">${tourI===TOUR.length-1?"Done":tourI===0?"Show me around":"Next"}</button></div>`;
+  const el=st.sel&&$(st.sel);
+  if(el){
+    const r=el.getBoundingClientRect(), pad=4;
+    $("#tour .shade").style.display="none";
+    Object.assign(spot.style,{display:"block",left:(r.left-pad)+"px",top:(r.top-pad)+"px",width:(r.width+pad*2)+"px",height:(r.height+pad*2)+"px"});
+    let left=r.right+16, top=Math.max(12,r.top-10);
+    if(left+350>innerWidth){ left=Math.max(12,r.right-340); top=r.bottom+14; }
+    tip.style.left=left+"px"; tip.style.top=Math.min(top,innerHeight-tip.offsetHeight-12)+"px";
+  } else {
+    spot.style.display="none"; $("#tour .shade").style.display="block";
+    tip.style.left=(innerWidth/2-170)+"px"; tip.style.top=(innerHeight/2-tip.offsetHeight/2)+"px";
+  }
+  $("#t-next").onclick=()=>{ if(tourI===TOUR.length-1) return endTour(); tourI++; showTour(); };
+  const b=$("#t-back"); if(b) b.onclick=()=>{ tourI--; showTour(); };
+  const k=$("#t-skip"); if(k) k.onclick=endTour;
+}
+$("#nav-tour").onclick=startTour;
+document.addEventListener("keydown",e=>{
+  if(!$("#tour").classList.contains("on")) return;
+  if(e.key==="ArrowRight"||e.key==="Enter"){ e.preventDefault(); $("#t-next").click(); }
+  if(e.key==="ArrowLeft"&&tourI){ tourI--; showTour(); }
+  if(e.key==="Escape") endTour();
+});
+addEventListener("resize",()=>{ if($("#tour").classList.contains("on")) showTour(); });
+
 const VIEWS={creators:viewCreators,library:viewLibrary,inbox:viewInbox,health:viewHealth,conflicts:viewConflicts,profiles:viewProfiles,bisect:viewBisect,errors:viewErrors,tools:viewTools,settings:viewSettings};
 (async()=>{
   await refreshSummary();
   go(S.summary.bisect_active?"bisect":"library");
+  if(!S.summary.tour_done && !S.summary.bisect_active) setTimeout(startTour,400);
   // background badges
   api("inbox",undefined,true).then(i=>updateBadge("b-inbox",i.filter(x=>!x.hidden&&x.kind!=="archive").length)).catch(()=>{});
   api("errors",undefined,true).then(f=>updateBadge("b-errors",f.length)).catch(()=>{});

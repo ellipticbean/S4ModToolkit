@@ -422,6 +422,7 @@ DEFAULT_SETTINGS = {
     "inbox_hidden": [],
     "theme": "light",
     "split_folders": [],
+    "tour_done": False,
 }
 
 NEW_RECORD = {
@@ -658,6 +659,7 @@ class Library:
                 "size": sum(f["size"] for f in self.files.values()),
                 "patch_date": patch, "patch_how": how, "game_version": self.game_version(),
                 "bisect_active": bool(self.bisect), "theme": self.settings.get("theme", "light"),
+                "tour_done": bool(self.settings.get("tour_done")),
                 "data_dir": self.data_dir,
             }
 
@@ -1787,6 +1789,8 @@ class Library:
             for k in ("sims_dir", "backup_dir", "game_exe", "patch_date", "loose_install", "theme"):
                 if k in new:
                     self.settings[k] = str(new[k]).strip()
+            if "tour_done" in new:
+                self.settings["tour_done"] = bool(new["tour_done"])
             if "keep_backups" in new:
                 self.settings["keep_backups"] = max(1, min(100, int(new["keep_backups"] or 5)))
             if "inbox_dirs" in new:

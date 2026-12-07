@@ -1,0 +1,37 @@
+name: Build Windows exe
+
+on:
+  push:
+    tags: ["v*"]          # push a tag like v1.2 to make a release
+  workflow_dispatch:      # or run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          python -m PyInstaller --onefile --name S4ModToolkit --add-data "ui.html;." S4ModToolkit.py
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: S4ModToolkit
+          path: dist/S4ModToolkit.exe
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/S4ModToolkit.exe
+          generate_release_notes: true
