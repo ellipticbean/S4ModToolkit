@@ -60,7 +60,7 @@ py -m pip install pyinstaller
 py -m PyInstaller --onefile --name S4ModToolkit --add-data "ui.html;." S4ModToolkit.py
 ```
 
-It ends up in the `dist` folder. GitHub also builds it automatically whenever a new version is tagged (see `.github/workflows/build.yml`).
+It ends up in the `dist` folder. GitHub also builds it automatically: bump `VERSION` in `s4core.py`, push, and a new release with the exe shows up a few minutes later (see `.github/workflows/build.yml`).
 
 ## How it's put together
 

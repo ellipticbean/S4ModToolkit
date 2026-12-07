@@ -1,9 +1,18 @@
-name: Build Windows exe
+name: Build and release
+
+# Runs whenever the code changes on main. If the version number in s4core.py
+# hasn't been released yet, it builds S4ModToolkit.exe and publishes a release
+# for it. To put out a new version, just bump VERSION in s4core.py.
 
 on:
   push:
-    tags: ["v*"]          # push a tag like v1.3 to make a release
-  workflow_dispatch:      # or run it by hand from the Actions tab
+    branches: [main]
+    paths:
+      - "s4core.py"
+      - "S4ModToolkit.py"
+      - "ui.html"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -18,20 +27,39 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Build
+      - name: Read version
+        id: ver
+        shell: bash
+        run: |
+          v=$(python -c 'import re;print(re.search(r"VERSION = \"([^\"]+)\"", open("s4core.py").read()).group(1))')
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Version: $v"
+
+      - name: Already released?
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.ver.outputs.version }}" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "v${{ steps.ver.outputs.version }} is already out, nothing to do."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build exe
+        if: steps.check.outputs.exists == 'false'
         run: |
           python -m pip install --upgrade pip pyinstaller
           python -m PyInstaller --onefile --name S4ModToolkit --add-data "ui.html;." S4ModToolkit.py
 
-      - name: Upload build
-        uses: actions/upload-artifact@v4
-        with:
-          name: S4ModToolkit
-          path: dist/S4ModToolkit.exe
-
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish release
+        if: steps.check.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: S4 Mod Toolkit ${{ steps.ver.outputs.version }}
           files: dist/S4ModToolkit.exe
           generate_release_notes: true
