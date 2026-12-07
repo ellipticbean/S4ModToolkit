@@ -2,7 +2,7 @@ name: Build Windows exe
 
 on:
   push:
-    tags: ["v*"]          # push a tag like v1.2 to make a release
+    tags: ["v*"]          # push a tag like v1.3 to make a release
   workflow_dispatch:      # or run it by hand from the Actions tab
 
 permissions:

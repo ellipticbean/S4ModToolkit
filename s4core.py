@@ -28,7 +28,7 @@ import webbrowser
 from urllib.parse import urlparse
 
 APP_NAME = "S4 Mod Toolkit"
-VERSION = "1.2"
+VERSION = "1.2.1"
 MOD_EXTS = (".package", ".ts4script")
 ARCHIVE_EXTS = (".zip", ".rar", ".7z")
 IS_WIN = os.name == "nt"
