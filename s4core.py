@@ -28,7 +28,7 @@ import webbrowser
 from urllib.parse import urlparse
 
 APP_NAME = "S4 Mod Toolkit"
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 MOD_EXTS = (".package", ".ts4script")
 ARCHIVE_EXTS = (".zip", ".rar", ".7z")
 IS_WIN = os.name == "nt"
@@ -178,6 +178,10 @@ def read_download_source(path):
             info[k.strip().lower()] = v.strip()
     ref = info.get("referrerurl", "")
     host = info.get("hosturl", "")
+    if not re.match(r"^https?://", host, re.I):
+        host = ""
+    if not re.match(r"^https?://", ref, re.I):
+        ref = ""
     if ref.startswith("about:") or ref.startswith("blob:"):
         ref = ""
     return (ref or host), host
@@ -202,8 +206,8 @@ SITE_NAMES = [
 
 
 def site_from_url(url):
-    if not url:
-        return ""
+    if not url or re.match(r"^[a-zA-Z]:[\\/]|^\\\\|^file:", url):
+        return ""   # a file path on this PC, not a website
     try:
         host = (urlparse(url if "://" in url else "https://" + url).hostname or "").lower()
     except ValueError:
@@ -634,7 +638,7 @@ class Library:
                     "enabled": fi["enabled"], "size": fi["size"],
                     "category": rec.get("category_manual") or rec.get("category") or "Other",
                     "auto_category": rec.get("category", ""),
-                    "creator": rec.get("creator", ""), "site": rec.get("site", ""),
+                    "creator": rec.get("creator", ""), "site": site_from_url(rec.get("source_url", "")),
                     "source_url": rec.get("source_url", ""), "download_url": rec.get("download_url", ""),
                     "version": rec.get("version", ""), "tags": rec.get("tags", []),
                     "notes": rec.get("notes", ""), "status": rec.get("status", ""),

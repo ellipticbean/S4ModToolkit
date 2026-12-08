@@ -296,7 +296,7 @@ function drawTable(){
   const th=(k,l)=>`<th data-k="${k}">${l}${S.sort.k===k?(S.sort.d>0?" ▲":" ▼"):""}</th>`;
   if(!S.mods.length){ $("#tablewrap").innerHTML=`<div class="card empty"><div class="big">📦</div>No mods found yet. Put mods in your Mods folder, or install them from the <a href="#" onclick="go('inbox')">Downloads Inbox</a>.</div>`; drawBulk(); return; }
   $("#tablewrap").innerHTML=`<div class="tbl"><table>
-   <thead><tr><th style="width:30px"><input type="checkbox" id="selall"></th>${th("name","Name")}${th("enabled","On")}${th("category","Type")}${th("creator","Creator")}${th("site","Source")}${th("size","Size")}${th("added","Added")}<th>Flags</th></tr></thead>
+   <thead><tr><th style="width:30px"><input type="checkbox" id="selall" title="Select or unselect everything shown" ${list.length&&list.every(m=>S.sel.has(m.rel))?"checked":""}></th>${th("name","Name")}${th("enabled","On")}${th("category","Type")}${th("creator","Creator")}${th("site","Source")}${th("size","Size")}${th("added","Added")}<th>Flags</th></tr></thead>
    <tbody>${shown.map(m=>`<tr data-rel="${esc(m.rel)}" class="${m.enabled?"":"off"} ${S.sel.has(m.rel)?"sel":""}">
      <td><input type="checkbox" class="ck" ${S.sel.has(m.rel)?"checked":""}></td>
      <td class="nm"><div class="n">${esc(m.name)}<span class="ext ${m.ext===".ts4script"?"s":""}">${m.ext===".ts4script"?"SCRIPT":"PKG"}</span></div><div class="f">${esc(m.folder||"(Mods)")}</div></td>
@@ -309,12 +309,16 @@ function drawTable(){
    <p class="muted small">Showing ${shown.length} of ${list.length} ${list.length!==S.mods.length?`(filtered from ${S.mods.length})`:""}
    ${list.length>shown.length?`<button class="small" id="more">Show all</button>`:""}</p>`;
   $$("#tablewrap th[data-k]").forEach(h=>h.onclick=()=>{const k=h.dataset.k;S.sort={k,d:S.sort.k===k?-S.sort.d:1};drawTable()});
-  $("#selall").onclick=e=>{ list.forEach(m=>e.target.checked?S.sel.add(m.rel):S.sel.delete(m.rel)); drawTable(); };
+  const selall=$("#selall");
+  selall.indeterminate=!selall.checked&&list.some(m=>S.sel.has(m.rel));
+  selall.onclick=()=>{ const all=list.length&&list.every(m=>S.sel.has(m.rel));
+    list.forEach(m=>all?S.sel.delete(m.rel):S.sel.add(m.rel)); drawTable(); };
   const more=$("#more"); if(more) more.onclick=()=>{S.limit=1e9;drawTable()};
   $$("#tablewrap tbody tr").forEach(tr=>{
     const rel=tr.dataset.rel, m=S.mods.find(x=>x.rel===rel);
     tr.onclick=e=>{
-      if(e.target.classList.contains("ck")){ e.target.checked?S.sel.add(rel):S.sel.delete(rel); tr.classList.toggle("sel",e.target.checked); drawBulk(); return; }
+      if(e.target.classList.contains("ck")){ e.target.checked?S.sel.add(rel):S.sel.delete(rel); tr.classList.toggle("sel",e.target.checked);
+        selall.checked=list.every(m=>S.sel.has(m.rel)); selall.indeterminate=!selall.checked&&list.some(m=>S.sel.has(m.rel)); drawBulk(); return; }
       if(e.target.classList.contains("sw")){ toggleMods([rel], !m.enabled); return; }
       if(e.target.classList.contains("src")){ e.preventDefault(); openUrl(m.source_url); return; }
       openDrawer(rel);
